@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Niharika City Stories</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Permanent+Marker&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- RESET --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            overflow: hidden; height: 100vh; width: 100vw;
+            background: #000;
+            font-family: 'Fjalla One', sans-serif;
+            user-select: none;
+        }
+
+        /* --- COLORS --- */
+        :root {
+            --vc-pink: #ff69b4;
+            --vc-blue: #55abff;
+            --vc-green: #375723;
+            --vc-green-light: #6ba846;
+            --vc-orange: #eeb856;
+            --ocean-mid: #48A0AB;
+            --ocean-bot: #2E8B99;
+        }
+
+        /* --- THE WORLD --- */
+        #game-wrapper {
+            position: relative; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #a4eaff 30%, var(--ocean-mid) 30%, var(--ocean-bot) 100%);
+            overflow-x: auto; overflow-y: hidden;
+        }
+        #game-wrapper::-webkit-scrollbar { display: none; }
+
+        .skyline {
+            position: fixed; bottom: 30%; right: 0; width: 100%; height: 40%;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Miami_Skyline.svg/2560px-Miami_Skyline.svg.png');
+            background-size: cover; background-position: bottom;
+            opacity: 0.7; z-index: 1; pointer-events: none;
+        }
+
+        .sidewalk {
+            position: absolute; bottom: 0; left: 0; width: 600vw; height: 150px;
+            background: #b0b0b0;
+            border-top: 12px solid #8c8c8c;
+            z-index: 10;
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent 198px, #999 198px, #999 200px);
+        }
+
+        /* --- HUD --- */
+        .hud-container {
+            position: fixed; top: 30px; right: 40px; text-align: right; z-index: 1000;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+        }
+        .hud-time {
+            font-size: 40px; color: var(--vc-orange); 
+            -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000;
+            line-height: 1; margin-bottom: 5px;
+        }
+        .hud-score {
+            font-size: 35px; color: var(--vc-green-light);
+            -webkit-text-stroke: 1px #000; text-shadow: 2px 2px 0 #000;
+            line-height: 1;
+        }
+        .hud-stats { display: flex; gap: 10px; margin-top: 5px; }
+        .health-heart { font-size: 30px; color: var(--vc-pink); -webkit-text-stroke: 1px #000; margin-right:5px; }
+        .armor-shield { font-size: 30px; color: var(--vc-blue); -webkit-text-stroke: 1px #000; }
+
+        .wanted-level {
+            position: fixed; top: 120px; right: 40px; text-align: right; z-index: 1000;
+        }
+        .star { font-size: 25px; color: #333; margin-left: 2px; }
+        .star.active { color: var(--vc-orange); }
+
+        /* --- RADAR --- */
+        .radar-frame {
+            position: fixed; bottom: 30px; left: 30px;
+            width: 160px; height: 160px; border-radius: 50%;
+            border: 5px solid #000; background: #a2cfa3;
+            z-index: 1000; overflow: hidden;
+            box-shadow: 0 0 0 4px #ccc;
+        }
+        .radar-map {
+            width: 100%; height: 100%; position: relative;
+            background: linear-gradient(90deg, #888 2px, transparent 2px), linear-gradient(#888 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        .radar-blip {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 0; height: 0; 
+            border-left: 10px solid transparent; border-right: 10px solid transparent;
+            border-bottom: 15px solid #fff;
+            filter: drop-shadow(0 0 2px #000);
+        }
+
+        /* --- THE PLAYER TOKEN (NEW) --- */
+        #player-container {
+            position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+            z-index: 500; width: 140px;
+            pointer-events: none;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        
+        /* The Circular Icon Frame */
+        .player-token {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 5px solid #fff;
+            background: #000;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            animation: bounce 2s infinite ease-in-out;
+        }
+        
+        /* The Image Inside */
+        .player-img {
+            width: 100%; height: 100%;
+            object-fit: cover; /* This crops any photo to fit perfectly */
+        }
+
+        /* The Arrow Indicator */
+        .player-arrow {
+            width: 0; height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 20px solid #fff;
+            margin-top: 10px;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+        }
+
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* --- MISSION MARKERS --- */
+        .zones-container {
+            display: flex; height: 100%; align-items: flex-end; padding-bottom: 50px; padding-left: 50vw;
+        }
+        .mission-marker {
+            position: relative; width: 120px; height: 180px;
+            margin-right: 400px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .mission-marker:hover { transform: scale(1.05); }
+        
+        .cylinder {
+            width: 100%; height: 100%; 
+            background: linear-gradient(to bottom, rgba(255, 0, 150, 0), rgba(255, 0, 150, 0.6));
+            border-left: 2px solid #ff0099; border-right: 2px solid #ff0099;
+            box-shadow: 0 0 20px #ff0099;
+            border-radius: 50% 50% 0 0;
+            animation: pulseGlow 1.5s infinite alternate;
+        }
+        .marker-icon {
+            position: absolute; top: -50px; font-size: 60px; color: yellow;
+            text-shadow: 2px 2px 0 #000; animation: float 2s infinite ease-in-out;
+        }
+        .marker-label {
+            position: absolute; bottom: 20px; font-size: 18px; color: #fff;
+            text-shadow: 2px 2px 0 #000; font-weight: bold; background: rgba(0,0,0,0.5);
+            padding: 5px;
+        }
+
+        /* --- START SCREEN --- */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .logo-text {
+            font-family: 'Permanent Marker', cursive; font-size: 80px; color: var(--vc-pink);
+            text-shadow: 5px 5px 0 #00ffff; transform: rotate(-5deg); margin-bottom: 30px;
+        }
+        .start-btn {
+            background: #fff; border: 4px solid #000; padding: 15px 40px;
+            font-family: 'Fjalla One'; font-size: 24px; cursor: pointer;
+            box-shadow: 5px 5px 0 var(--vc-blue); transition: 0.2s; text-transform: uppercase;
+        }
+        .start-btn:hover { transform: scale(1.1); background: var(--vc-pink); color: white; }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 5000; display: none;
+            align-items: center; justify-content: center;
+        }
+        .mission-sheet {
+            background: #fffdf0; width: 90%; max-width: 650px; padding: 30px;
+            border: 5px solid #000; box-shadow: 15px 15px 0 rgba(0,0,0,0.5);
+            font-family: 'Fjalla One', sans-serif; position: relative; max-height: 85vh; overflow-y: auto;
+        }
+        .mission-header {
+            font-size: 40px; color: var(--vc-orange); -webkit-text-stroke: 1px #000;
+            border-bottom: 4px solid #000; margin-bottom: 20px; text-transform: uppercase;
+        }
+        .close-mission {
+            position: absolute; top: 15px; right: 20px; font-size: 30px; cursor: pointer; color: red; font-weight: bold;
+        }
+        
+        .gta-btn {
+            display: block; width: 100%; background: #000; color: #fff;
+            padding: 15px; text-align: center; text-decoration: none;
+            margin-bottom: 10px; border: 2px solid #fff; font-size: 20px; text-transform: uppercase;
+        }
+        .gta-btn:hover { background: var(--vc-pink); color: #000; border-color: #000; }
+
+        .job-card { background: #eee; padding: 15px; margin-bottom: 15px; border-left: 6px solid var(--vc-pink); }
+        
+        .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .gallery-item {
+            border: 2px solid #000; background: #ddd; height: 120px;
+            display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+        }
+        .gallery-img { width: 100%; height: 100%; object-fit: cover; position: absolute; z-index: 1; }
+        .gallery-label { z-index: 2; background: rgba(0,0,0,0.8); color: #fff; padding: 4px 8px; font-size: 14px; position:absolute; bottom:0; width:100%; text-align:center; }
+        .fallback-icon { font-size: 40px; color: #999; z-index: 0; }
+
+        @keyframes pulseGlow { 0% { opacity: 0.4; } 100% { opacity: 0.8; } }
+        @keyframes float { 0% { transform: translateY(0); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+
+        @media (max-width: 600px) {
+            .mission-marker { margin-right: 250px; }
+            .logo-text { font-size: 50px; }
+            .skyline { background-size: cover; height: 20%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="logo-text">NIHARIKA<br>CITY</div>
+        <button class="start-btn" onclick="startGame()">ENTER GAME</button>
+        <p style="color:#aaa; margin-top:20px; font-family:sans-serif; font-size:12px;">CLICK TO ENABLE AUDIO</p>
+    </div>
+
+    <div class="hud-container">
+        <div class="hud-time" id="clock">12:00</div>
+        <div class="hud-score">$ 10,000,000</div>
+        <div class="hud-stats">
+            <i class="fas fa-heart health-heart"></i>
+            <span style="font-size:30px; color:#ff69b4; -webkit-text-stroke: 1px #000;">100</span>
+            <i class="fas fa-shield-alt armor-shield" style="margin-left:15px;"></i>
+            <span style="font-size:30px; color:#55abff; -webkit-text-stroke: 1px #000;">100</span>
+        </div>
+        <div class="wanted-level">
+            <i class="fas fa-star star active"></i><i class="fas fa-star star active"></i><i class="fas fa-star star active"></i><i class="fas fa-star star active"></i><i class="fas fa-star star active"></i><i class="fas fa-star star"></i>
+        </div>
+        <div style="font-size:20px; color:white; text-shadow:1px 1px 0 #000; margin-top:5px;">Mission: Portfolio</div>
+    </div>
+
+    <div class="radar-frame"><div class="radar-map"></div><div class="radar-blip"></div></div>
+
+    <audio id="sfx-mission" src="data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACQB5AHAQAAAAAA//8AAAEAAAABAA=="></audio>
+    <audio id="bgm" loop><source src="https://ia803204.us.archive.org/16/items/80s-synth-pop/80s%20synth%20pop.mp3" type="audio/mp3"></audio>
+
+    <div id="game-wrapper" onscroll="handleScroll()">
+        <div class="skyline"></div>
+        <div class="sidewalk">
+            <div class="zones-container">
+                <div class="mission-marker" onclick="openModal('modal-about')"><i class="fas fa-user-circle marker-icon"></i><div class="cylinder"></div><span class="marker-label">ABOUT ME</span></div>
+                <div class="mission-marker" onclick="openModal('modal-skills')"><i class="fas fa-bolt marker-icon" style="color:cyan;"></i><div class="cylinder" style="background: linear-gradient(to bottom, rgba(0,255,255,0), rgba(0,255,255,0.6)); border-color: cyan; box-shadow:0 0 20px cyan;"></div><span class="marker-label">SKILLS</span></div>
+                <div class="mission-marker" onclick="openModal('modal-work')"><i class="fas fa-briefcase marker-icon" style="color:#ffcc00;"></i><div class="cylinder" style="background: linear-gradient(to bottom, rgba(255,204,0,0), rgba(255,204,0,0.6)); border-color: #ffcc00; box-shadow:0 0 20px #ffcc00;"></div><span class="marker-label">CAREER</span></div>
+                <div class="mission-marker" onclick="openModal('modal-projects')"><i class="fas fa-code marker-icon" style="color:#00ff00;"></i><div class="cylinder" style="background: linear-gradient(to bottom, rgba(0,255,0,0), rgba(0,255,0,0.6)); border-color: #00ff00; box-shadow:0 0 20px #00ff00;"></div><span class="marker-label">PROJECTS</span></div>
+                <div class="mission-marker" onclick="openModal('modal-awards')"><i class="fas fa-trophy marker-icon" style="color:violet;"></i><div class="cylinder" style="background: linear-gradient(to bottom, rgba(238,130,238,0), rgba(238,130,238,0.6)); border-color: violet; box-shadow:0 0 20px violet;"></div><span class="marker-label">AWARDS</span></div>
+                <div class="mission-marker" onclick="openModal('modal-contact')"><i class="fas fa-phone marker-icon" style="color:#fff;"></i><div class="cylinder" style="background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.6)); border-color: #fff; box-shadow:0 0 20px #fff;"></div><span class="marker-label">CONTACT</span></div>
+                <div style="width: 50vw;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="player-container">
+        <div class="player-token">
+            <img src="ME.jpg" class="player-img" onerror="this.src='https://ui-avatars.com/api/?name=Niharika&background=random&size=300'">
+        </div>
+        <div class="player-arrow"></div>
+    </div>
+
+    <div id="modal-about" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">MISSION PASSED: IDENTITY</div>
+            <p style="font-size:24px;"><strong>Niharika Srivastava</strong></p>
+            <p style="color:#666;">Social Media Manager | Strategist</p>
+            <hr style="margin:15px 0; border:2px solid #000;">
+            <p>I build communities and drive growth. My background in English Literature & German Language fuels content that connects and converts.</p>
+        </div>
+    </div>
+
+    <div id="modal-work" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">CAREER STATS</div>
+            <div class="job-card"><div style="font-size:20px; font-weight:bold;">Bajaj Finance Limited</div><div style="color:var(--vc-pink);">Social Media Manager | Aug 2023 - Present</div><p>Managed 1M+ LinkedIn followers. Boosted conversion rates using AI tools.</p></div>
+            <div class="job-card" style="border-color:var(--vc-blue)"><div style="font-size:20px; font-weight:bold;">E2E Networks</div><div style="color:var(--vc-blue);">Content Manager | Apr 2022 - July 2023</div><p>Scaled community. Achieved 500% follower growth.</p></div>
+            <div class="job-card" style="border-color:#000"><div style="font-size:20px; font-weight:bold;">Scaler Academy</div><div style="color:#000;">Marketing Specialist | Dec 2021 - Mar 2022</div><p>Counseled 500+ IT pros. Exceeded targets.</p></div>
+        </div>
+    </div>
+
+    <div id="modal-projects" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">ASSET ACQUISITION</div>
+            <a href="#" id="link-1" target="_blank" class="gta-btn">Total Impact Calculator</a>
+            <a href="#" id="link-2" target="_blank" class="gta-btn">Day.OS (AI Planner)</a>
+            <a href="#" id="link-3" target="_blank" class="gta-btn">VeggieSmart (Meal Planner)</a>
+        </div>
+    </div>
+
+    <div id="modal-awards" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">TROPHY CABINET</div>
+            <div class="gallery-grid">
+                <div class="gallery-item"><i class="fas fa-trophy fallback-icon"></i><img src="award1.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">Teach India</span></div>
+                <div class="gallery-item"><i class="fas fa-medal fallback-icon"></i><img src="award2.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">Inspiring Author</span></div>
+                <div class="gallery-item"><i class="fas fa-star fallback-icon"></i><img src="award3.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">Wingword Prize</span></div>
+                <div class="gallery-item"><i class="fas fa-award fallback-icon"></i><img src="award4.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">StoryMirror</span></div>
+                <div class="gallery-item"><i class="fas fa-book fallback-icon"></i><img src="award5.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">World Book Day</span></div>
+                <div class="gallery-item"><i class="fas fa-crown fallback-icon"></i><img src="award6.jpg" class="gallery-img" onerror="this.style.display='none'"><span class="gallery-label">SheForeword</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-skills" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">WEAPON WHEEL</div>
+            <ul style="font-size:20px; line-height:2;"><li><i class="fas fa-check" style="color:green"></i> Google Analytics 360</li><li><i class="fas fa-check" style="color:green"></i> Semrush & SEO</li><li><i class="fas fa-check" style="color:green"></i> Zoho Suite</li><li><i class="fas fa-check" style="color:green"></i> Figma & Canva</li></ul>
+        </div>
+    </div>
+
+    <div id="modal-contact" class="modal-overlay">
+        <div class="mission-sheet">
+            <span class="close-mission" onclick="closeModal()">X</span>
+            <div class="mission-header">CONTACT</div>
+            <a href="mailto:niharikasrivastava1998@gmail.com" class="gta-btn" style="background:var(--hud-pink)">SEND EMAIL</a>
+            <a href="https://www.linkedin.com/in/niharika-srivastava-47240a185" target="_blank" class="gta-btn" style="background:#0077b5">LINKEDIN</a>
+        </div>
+    </div>
+
+    <script>
+        /* ==================================================================
+           👇👇👇 CONTROL PANEL: EDIT LINKS HERE 👇👇👇
+           ================================================================== */
+        const config = {
+            p1: "https://niharikasrivastava1998-nihu.github.io/Total-Impact-Calculator/",
+            p2: "https://niharikasrivastava1998-nihu.github.io/Day.OS/",
+            p3: "https://niharikasrivastava1998-nihu.github.io/VeggieSmart/",
+            music: "https://ia803204.us.archive.org/16/items/80s-synth-pop/80s%20synth%20pop.mp3"
+        };
+        /* ================================================================== */
+
+        document.getElementById('link-1').href = config.p1;
+        document.getElementById('link-2').href = config.p2;
+        document.getElementById('link-3').href = config.p3;
+        const bgm = document.getElementById('bgm');
+        bgm.src = config.music;
+
+        const coinSound = document.getElementById('sfx-mission');
+        
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            bgm.volume = 0.5;
+            bgm.play().catch(e => console.log("User interaction needed for audio"));
+        }
+
+        function openModal(id) {
+            coinSound.play().catch(e=>{});
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal-overlay').forEach(el => el.style.display = 'none');
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+    </script>
+</body>
+</html>
